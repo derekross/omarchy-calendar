@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "Model.js" as Model
+import "ServiceBridge.js" as Bridge
 
 // Headless calendar service. Reads upcoming events from khal once a minute,
 // sends a desktop notification shortly before each timed event, and can run a
@@ -394,5 +395,9 @@ Item {
     }
   }
 
-  Component.onCompleted: formatsProc.running = true
+  Component.onCompleted: {
+    Bridge.publish(root)
+    formatsProc.running = true
+  }
+  Component.onDestruction: Bridge.clear(root)
 }
