@@ -4,6 +4,7 @@ import Quickshell.Io
 import qs.Commons
 import qs.Ui
 import "ClockModel.js" as ClockModel
+import "ServiceBridge.js" as Bridge
 
 // Date/time label for the bar, standing in for Omarchy's clock (the manifest
 // declares clonedFrom: omarchy.clock). It behaves like the stock clock: left
@@ -14,8 +15,16 @@ BarWidget {
   id: root
   moduleName: "derekross.calendar"
 
-  readonly property var service: bar && bar.shell && typeof bar.shell.serviceFor === "function"
-    ? bar.shell.serviceFor("derekross.calendar") : null
+  property var service: null
+
+  function syncService() {
+    var shell = bar ? bar.shell : null
+    service = shell && typeof shell.serviceFor === "function"
+      ? shell.serviceFor(moduleName) || Bridge.service : Bridge.service
+  }
+
+  Component.onCompleted: Bridge.attach(root)
+  Component.onDestruction: Bridge.detach(root)
 
   property date displayDate: clock.date
 
@@ -80,7 +89,10 @@ BarWidget {
     if ("service" in target) target.service = root.service
   }
 
-  onBarChanged: injectPanel()
+  onBarChanged: {
+    syncService()
+    injectPanel()
+  }
   onServiceChanged: {
     pushSettings()
     injectPanel()
