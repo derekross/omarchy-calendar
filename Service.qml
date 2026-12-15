@@ -19,6 +19,7 @@ Item {
   property int leadMinutes: 10
   property bool notifications: true
   property int agendaDays: 7
+  property string deduplicateCalendars: ""
   property int syncIntervalMinutes: 15
   property string syncCommand: "vdirsyncer sync"
   property string timeFormat: "Match khal"
@@ -59,6 +60,7 @@ Item {
     leadMinutes = Model.clampInt(s.leadMinutes, 10, 0, 240)
     notifications = s.notifications === undefined ? true : !!s.notifications
     agendaDays = Model.clampInt(s.agendaDays, 7, 1, 60)
+    deduplicateCalendars = String(s.deduplicateCalendars || "")
     syncIntervalMinutes = Model.clampInt(s.syncIntervalMinutes, 15, 0, 1440)
     timeFormat = String(s.timeFormat || "Match khal")
     mapsProvider = String(s.mapsProvider || "Google Maps")
@@ -71,6 +73,7 @@ Item {
   }
 
   onAgendaDaysChanged: Qt.callLater(refresh)
+  onDeduplicateCalendarsChanged: Qt.callLater(reload)
 
   function refresh() {
     if (!formats) {
@@ -253,7 +256,7 @@ Item {
       // The shell outlives timezone changes; khal prints times in the
       // current zone, so the JS engine must use it too.
       if (typeof Date.timeZoneUpdated === "function") Date.timeZoneUpdated()
-      root.events = Model.parseEvents(text, root.formats)
+      root.events = Model.parseEvents(text, root.formats, root.deduplicateCalendars)
       root.lastRefresh = Date.now()
       root.lastError = ""
       root.checkNotifications()
@@ -276,7 +279,7 @@ Item {
         if (typeof Date.timeZoneUpdated === "function") Date.timeZoneUpdated()
         var next = ({})
         for (var k in root.monthEvents) next[k] = root.monthEvents[k]
-        next[rangeProc.key] = { generation: rangeProc.generation, events: Model.parseEvents(text, root.formats) }
+        next[rangeProc.key] = { generation: rangeProc.generation, events: Model.parseEvents(text, root.formats, root.deduplicateCalendars) }
         root.monthEvents = next
       }
       // Invalidated while it ran: read this month again.

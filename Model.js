@@ -233,8 +233,9 @@ function monthKey(year, month) {
 
 // khal prints one JSON array per day that has events. Multi-day events repeat
 // on every day they touch, so dedupe on uid + start.
-function parseEvents(text, formats) {
+function parseEvents(text, formats, deduplicateCalendars) {
   if (!formats) return []
+  var calendars = String(deduplicateCalendars || "").trim().split(/\s*,\s*/).filter(Boolean)
   var out = []
   var seen = {}
   var lines = String(text || "").split("\n")
@@ -245,8 +246,10 @@ function parseEvents(text, formats) {
     try { rows = JSON.parse(line) } catch (e) { continue }
     for (var r = 0; r < rows.length; r++) {
       var ev = normalizeEvent(rows[r], formats)
-      if (!ev || seen[ev.key]) continue
-      seen[ev.key] = true
+      if (!ev) continue
+      var key = displayKey(ev, calendars)
+      if (seen[key]) continue
+      seen[key] = true
       out.push(ev)
     }
   }
@@ -254,6 +257,12 @@ function parseEvents(text, formats) {
     return a.start - b.start || (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.title.localeCompare(b.title)
   })
   return out
+}
+
+// Compare copies in memory only. Keep the first event's calendar and notification key.
+function displayKey(ev, calendars) {
+  if (!ev.uid || calendars.indexOf(ev.calendar) === -1) return ev.key
+  return JSON.stringify([ev.uid, ev.start, ev.end, ev.title, ev.location, ev.description, ev.url, ev.status])
 }
 
 function normalizeEvent(row, formats) {

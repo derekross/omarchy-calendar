@@ -307,6 +307,23 @@ test("skips cancelled events when notifying", () => {
   same(M.dueNotifications(events, now, 10, {}).map(e => e.key), ["b"])
 })
 
+test("collapses matching invitations only across the calendars selected for deduplication", () => {
+  const rows = ["home", "work", "team"].map(calendar => row({ calendar }))
+  const parse = (events, calendars) => M.parseEvents(JSON.stringify(events), ISO, calendars)
+  const selected = "home, work, team"
+  assert.equal(parse(rows).length, 3)
+  assert.equal(parse(rows, "work, team").length, 2)
+  const [first] = parse(rows, selected)
+  assert.equal(first.key, parse(rows)[0].key)
+  assert.equal(parse(rows, selected).length, 1)
+  for (const different of [{ uid: "other" }, { title: "other" }, { location: "other" },
+    { description: "other" }, { url: "other" }, { status: "CANCELLED" },
+    { "start-time": "18:30" }, { "end-time": "19:30" }]) {
+    assert.equal(parse([rows[0], { ...rows[1], ...different }], selected).length, 2)
+  }
+  assert.equal(parse(rows.map(r => ({ ...r, uid: "" })), selected).length, 3)
+})
+
 test("keeps distinct events that have no UID", () => {
   const r = (title, uid, calendar) => row({ title, uid, calendar })
   const out = M.parseEvents(JSON.stringify([r("One", ""), r("Two", ""), r("Same", "u1", "work"), r("Same", "u1", "home")]), ISO)
