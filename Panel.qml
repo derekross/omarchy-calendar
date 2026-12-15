@@ -350,7 +350,6 @@ Panel {
       return
     }
     expandedKey = ev.key
-    if (service) service.loadDetails(ev.uid)
   }
 
   // Opening a link hands focus to the browser or meeting app, so the
@@ -1051,6 +1050,7 @@ Panel {
         ? (root.service.icsDetails, root.service.mapsProvider, root.service.details(ev)) : null
       readonly property bool loadingDetails: expanded && !!root.service && !root.service.hasDetails(ev.uid)
       readonly property color stripe: ev && ev.color ? ev.color : Color.accent
+      onLoadingDetailsChanged: if (loadingDetails) root.service.loadDetails(ev.uid)
       onHasCursorChanged: if (hasCursor) Qt.callLater(root.ensureVisible, eventItem)
       onExpandedChanged: if (expanded) Qt.callLater(root.ensureVisible, eventItem)
       // Details arrive after the click; keep the grown row in view.

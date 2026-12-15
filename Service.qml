@@ -82,14 +82,15 @@ Item {
     listProc.running = true
   }
 
-  // A refresh the user asked for: re-read khal for browsed months too.
   function reload() {
-    invalidateMonths()
+    invalidateCaches()
     refresh()
   }
 
-  function invalidateMonths() {
+  // An external sync followed by IPC refresh can change .ics-only links too.
+  function invalidateCaches() {
     rangeGeneration++
+    icsDetails = ({})
   }
 
   // Only the newest request waits: stepping quickly through months should
@@ -137,6 +138,7 @@ Item {
     if (detailProc.running || _detailQueue.length === 0) return
     _detailUid = _detailQueue[0]
     _detailQueue = _detailQueue.slice(1)
+    detailProc.generation = rangeGeneration
     detailProc.command = ["bash", "-c", Model.ICS_LOOKUP_SCRIPT, "calendar-ics-lookup", _detailUid]
     detailProc.running = true
   }
@@ -288,6 +290,7 @@ Item {
 
   Process {
     id: detailProc
+    property int generation: 0
     property string output: ""
     stdout: StdioCollector {
       waitForEnd: true
@@ -295,7 +298,10 @@ Item {
     }
     onExited: function(exitCode) {
       var uid = root._detailUid
-      root._storeDetails(uid, Model.parseIcsDetails(detailProc.output, uid))
+      if (detailProc.generation === root.rangeGeneration)
+        root._storeDetails(uid, Model.parseIcsDetails(detailProc.output, uid))
+      else
+        root._detailQueue = root._detailQueue.concat([uid])
       detailProc.output = ""
       root._detailUid = ""
       Qt.callLater(root._nextDetail)
@@ -320,8 +326,7 @@ Item {
       }
       root.syncError = ""
       root.lastSync = Date.now()
-      root.icsDetails = ({})
-      root.invalidateMonths()
+      root.invalidateCaches()
       // Re-read formats too, so a changed khal [locale] applies without a restart.
       if (!formatsProc.running) formatsProc.running = true
     }
