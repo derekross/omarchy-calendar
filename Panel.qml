@@ -1163,9 +1163,8 @@ Panel {
           font.pixelSize: Style.font.caption
         }
 
-        // Actions: join (+ copy link) and directions.
         Flow {
-          visible: !!eventItem.info && (!!eventItem.info.meeting || eventItem.info.directions !== "")
+          visible: eventItem.expanded
           width: parent.width
           spacing: Style.space(6)
 
@@ -1188,6 +1187,18 @@ Panel {
             foreground: root.contentForeground
             fontFamily: root.contentFontFamily
             onClicked: root.service.copyText(eventItem.info.meeting.url)
+          }
+
+          Button {
+            readonly property var args: eventItem.ev ? Model.editArgs(eventItem.ev) : []
+            text: args[0] === "khal" ? "Edit" : "Open calendar"
+            bordered: true
+            foreground: root.contentForeground
+            fontFamily: root.contentFontFamily
+            onClicked: {
+              Quickshell.execDetached(["omarchy-launch-tui"].concat(args))
+              root.close()
+            }
           }
 
           Button {

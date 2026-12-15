@@ -50,6 +50,15 @@ test("parses 24h and 12h times", () => {
   same(M.parseTime("6:00 PM", twelve), { hour: 18, minute: 0 })
 })
 
+test("opens khal edit in the event calendar, with the UID as one search argument", () => {
+  const ev = { calendar: "Team calendar", uid: "abc12345@example.org" }
+  same(M.editArgs(ev), ["khal", "edit", "-a", ev.calendar, "--show-past", "--", "UID:" + ev.uid])
+  for (const change of [{ repeating: true }, { uid: "" }, { uid: "a_b@example.org" },
+    { uid: "a%b@example.org" }, { uid: "a".repeat(71) }]) {
+    same(M.editArgs({ ...ev, ...change }), ["ikhal", "-a", ev.calendar])
+  }
+})
+
 test("builds the khal list command", () => {
   const args = M.khalListArgs(7)
   same(args.slice(-4), ["--day-format", "", "today", "7d"])

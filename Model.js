@@ -205,6 +205,12 @@ function khalArgs(args) {
   return KHAL_WRAPPER.concat(args)
 }
 
+function editArgs(ev) {
+  // khal searches raw ICS with LIKE. Avoid wildcards, folded lines and series-wide edits.
+  if (ev.repeating || !/^[a-zA-Z0-9@.+-]{8,70}$/.test(ev.uid)) return ["ikhal", "-a", ev.calendar]
+  return ["khal", "edit", "-a", ev.calendar, "--show-past", "--", "UID:" + ev.uid]
+}
+
 function khalListArgs(days) {
   var args = KHAL_WRAPPER.concat(["list"])
   for (var i = 0; i < JSON_FIELDS.length; i++) args.push("--json", JSON_FIELDS[i])
