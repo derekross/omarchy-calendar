@@ -240,10 +240,7 @@ function parseEvents(text, formats, deduplicateCalendars) {
   var seen = {}
   var lines = String(text || "").split("\n")
   for (var l = 0; l < lines.length; l++) {
-    var line = lines[l].trim()
-    if (line.charAt(0) !== "[") continue
-    var rows
-    try { rows = JSON.parse(line) } catch (e) { continue }
+    var rows = parseDay(lines[l].trim())
     for (var r = 0; r < rows.length; r++) {
       var ev = normalizeEvent(rows[r], formats)
       if (!ev) continue
@@ -253,10 +250,16 @@ function parseEvents(text, formats, deduplicateCalendars) {
       out.push(ev)
     }
   }
-  out.sort(function(a, b) {
-    return a.start - b.start || (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.title.localeCompare(b.title)
-  })
-  return out
+  return out.sort(compareEvents)
+}
+
+function parseDay(line) {
+  if (line.charAt(0) !== "[") return []
+  try { return JSON.parse(line) } catch (e) { return [] }
+}
+
+function compareEvents(a, b) {
+  return a.start - b.start || Number(b.allDay) - Number(a.allDay) || a.title.localeCompare(b.title)
 }
 
 // Compare copies in memory only. Keep the first event's calendar and notification key.

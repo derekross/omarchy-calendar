@@ -307,6 +307,15 @@ test("skips cancelled events when notifying", () => {
   same(M.dueNotifications(events, now, 10, {}).map(e => e.key), ["b"])
 })
 
+test("ignores malformed rows and sorts simultaneous events all-day first, then by title", () => {
+  const rows = [null, row({ uid: "a", title: "A", "start-time": "00:00" }),
+    row({ uid: "c", title: "C", "all-day": "True" }), row({ uid: "b", title: "B", "all-day": "True" }),
+    row({ uid: "d", title: "D", "start-time": "00:00" })]
+  const text = "[broken\n" + JSON.stringify(rows)
+  same(M.parseEvents(text, ISO).map(e => e.title), ["B", "C", "A", "D"])
+  same(M.parseEvents(text, null), [])
+})
+
 test("collapses matching invitations only across the calendars selected for deduplication", () => {
   const rows = ["home", "work", "team"].map(calendar => row({ calendar }))
   const parse = (events, calendars) => M.parseEvents(JSON.stringify(events), ISO, calendars)
