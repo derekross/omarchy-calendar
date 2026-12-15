@@ -28,6 +28,7 @@
       "leadMinutes": 10,
       "notifications": true,
       "agendaDays": 7,
+      "deduplicateCalendars": "",
       "syncIntervalMinutes": 15,
       "syncCommand": "vdirsyncer sync",
       "timeFormat": "Match khal",
@@ -72,6 +73,13 @@
         "max": 60,
         "step": 1,
         "defaultValue": 7
+      },
+      {
+        "key": "deduplicateCalendars",
+        "type": "string",
+        "label": "Deduplicate invitations",
+        "description": "Comma-separated khal calendar names, e.g. home, work. Show matching invitations once across these calendars. Leave empty to keep all copies.",
+        "defaultValue": ""
       },
       {
         "key": "timeFormat",
